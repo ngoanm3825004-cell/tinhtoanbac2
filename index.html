@@ -1,15 +1,303 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Phương Trình Bậc 2 - Quadratic Equation Solver</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quadratic Master - Giải Phương Trình Bậc 2</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at top left, #1e293b, #0f172a);
+            min-height: 100vh;
+            color: #f8fafc;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .math-font {
+            font-style: italic;
+            font-family: 'Times New Roman', serif;
+        }
+
+        #chartCanvas {
+            max-height: 300px;
+        }
+
+        .step-badge {
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center">
+    <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-2 gap-8 animate__animated animate__fadeIn">
+        
+        <!-- Left Column: Input & Logic -->
+        <div class="glass-card p-6 md:p-10 flex flex-col gap-6">
+            <header class="text-center lg:text-left">
+                <h1 class="text-4xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-400 mb-2">
+                    Quadratic Master
+                </h1>
+                <p class="text-slate-400">Giải phương trình <span class="math-font">ax² + bx + c = 0</span> một cách trực quan.</p>
+            </header>
+
+            <div class="grid grid-cols-3 gap-4">
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold text-slate-300 ml-1">Hệ số a</label>
+                    <input type="number" id="inputA" value="1" step="any" 
+                           class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 text-center text-xl font-bold input-glow transition-all">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold text-slate-300 ml-1">Hệ số b</label>
+                    <input type="number" id="inputB" value="-3" step="any"
+                           class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 text-center text-xl font-bold input-glow transition-all">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-sm font-semibold text-slate-300 ml-1">Hệ số c</label>
+                    <input type="number" id="inputC" value="2" step="any"
+                           class="w-full bg-slate-800/50 border border-slate-700 rounded-xl p-3 text-center text-xl font-bold input-glow transition-all">
+                </div>
+            </div>
+
+            <button onclick="solve()" 
+                    class="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg shadow-blue-900/20 transform transition active:scale-95">
+                GIẢI PHƯƠNG TRÌNH
+            </button>
+
+            <div id="resultArea" class="hidden animate__animated animate__fadeInUp">
+                <div class="divider border-t border-slate-700 my-4"></div>
+                <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <span class="w-2 h-6 bg-blue-500 rounded-full"></span> Kết quả & Phân tích
+                </h3>
+                
+                <div id="roots" class="text-2xl font-bold text-center py-4 rounded-2xl bg-slate-800/30 border border-blue-500/20 text-blue-300 shadow-inner">
+                    <!-- Kết quả nghiệm sẽ hiện ở đây -->
+                </div>
+                
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Biệt thức Δ</p>
+                        <p id="deltaStep" class="font-mono text-blue-400"></p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+                        <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Đỉnh Parabol (I)</p>
+                        <p id="vertexStep" class="font-mono text-purple-400"></p>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-4 rounded-xl bg-slate-800/50 border border-slate-700">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Phân tích hình học</p>
+                    <p id="conclusionStep" class="text-slate-300"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Visualization -->
+        <div class="glass-card p-6 md:p-10 flex flex-col">
+            <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+                <span class="w-2 h-6 bg-purple-500 rounded-full"></span> Đồ thị hàm số
+            </h3>
+            <div class="flex-grow flex items-center justify-center relative">
+                <canvas id="chartCanvas"></canvas>
+            </div>
+            <div class="mt-6 p-4 rounded-xl bg-purple-900/10 border border-purple-500/20">
+                <p class="text-sm text-slate-400 leading-relaxed italic">
+                    "Đồ thị biểu diễn hàm số y = ax² + bx + c. Các điểm cắt với trục hoành (Ox) chính là nghiệm của phương trình."
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        function solve() {
+            const a = parseFloat(document.getElementById('inputA').value);
+            const b = parseFloat(document.getElementById('inputB').value);
+            const c = parseFloat(document.getElementById('inputC').value);
+
+            const resultArea = document.getElementById('resultArea');
+            const rootsDiv = document.getElementById('roots');
+            const deltaStep = document.getElementById('deltaStep');
+            const vertexStep = document.getElementById('vertexStep');
+            const conclusionStep = document.getElementById('conclusionStep');
+
+            resultArea.classList.remove('hidden');
+
+            if (isNaN(a) || isNaN(b) || isNaN(c)) {
+                rootsDiv.innerHTML = "Nhập đủ hệ số!";
+                return;
+            }
+
+            if (a === 0) {
+                deltaStep.innerHTML = "N/A";
+                vertexStep.innerHTML = "Không có đỉnh";
+                if (b === 0) {
+                    if (c === 0) {
+                        rootsDiv.innerHTML = "Vô số nghiệm";
+                        conclusionStep.innerHTML = "Phương trình trùng khít với trục hoành (0=0).";
+                    } else {
+                        rootsDiv.innerHTML = "Vô nghiệm";
+                        conclusionStep.innerHTML = "Đường thẳng y = " + c + " song song với trục hoành.";
+                    }
+                } else {
+                    const x = -c / b;
+                    rootsDiv.innerHTML = "x = " + x.toFixed(2);
+                    conclusionStep.innerHTML = "Đường thẳng cắt trục hoành tại một điểm duy nhất.";
+                }
+                updateChart(a, b, c, []);
+                return;
+            }
+
+            const delta = b * b - 4 * a * c;
+            const h = -b / (2 * a);
+            const k = -delta / (4 * a);
+
+            deltaStep.innerHTML = `Δ = ${delta.toFixed(2)}`;
+            vertexStep.innerHTML = `I(${h.toFixed(2)}, ${k.toFixed(2)})`;
+
+            let roots = [];
+            let analysisText = "";
+            
+            if (a > 0) {
+                analysisText = "Parabol có bề lõm hướng <b>lên trên</b>. ";
+            } else {
+                analysisText = "Parabol có bề lõm hướng <b>xuống dưới</b>. ";
+            }
+
+            if (delta > 0) {
+                const x1 = (-b + Math.sqrt(delta)) / (2 * a);
+                const x2 = (-b - Math.sqrt(delta)) / (2 * a);
+                rootsDiv.innerHTML = `x₁ = ${x1.toFixed(2)} &nbsp; | &nbsp; x₂ = ${x2.toFixed(2)}`;
+                analysisText += "Đồ thị cắt trục hoành tại 2 điểm phân biệt.";
+                roots = [x1, x2];
+            } else if (delta === 0) {
+                const x = -b / (2 * a);
+                rootsDiv.innerHTML = `Nghiệm kép: x = ${x.toFixed(2)}`;
+                analysisText += "Đỉnh của Parabol tiếp xúc trực tiếp với trục hoành.";
+                roots = [x];
+            } else {
+                rootsDiv.innerHTML = "Vô nghiệm";
+                analysisText += "Đồ thị không cắt trục hoành (nằm hoàn toàn về một phía).";
+                roots = [];
+            }
+
+            conclusionStep.innerHTML = analysisText;
+            updateChart(a, b, c, roots, {h, k});
+        }
+
+        function updateChart(a, b, c, roots, vertex) {
+            const ctx = document.getElementById('chartCanvas').getContext('2d');
+            
+            const dataPoints = [];
+            let centerX = vertex ? vertex.h : 0;
+            let range = 10;
+            
+            // Prepare smooth curve data
+            for (let x = centerX - range; x <= centerX + range; x += 0.2) {
+                dataPoints.push({x: x, y: a * x * x + b * x + c});
+            }
+
+            if (myChart) {
+                myChart.destroy();
+            }
+
+            const datasets = [{
+                label: 'Hàm số',
+                data: dataPoints,
+                borderColor: '#8b5cf6',
+                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                borderWidth: 3,
+                pointRadius: 0,
+                fill: true,
+                tension: 0.4,
+                showLine: true
+            }];
+
+            // Highlight roots
+            if (roots.length > 0) {
+                datasets.push({
+                    label: 'Nghiệm',
+                    data: roots.map(r => ({x: r, y: 0})),
+                    backgroundColor: '#ef4444',
+                    borderColor: '#fff',
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    showLine: false
+                });
+            }
+
+            // Highlight vertex
+            if (vertex) {
+                datasets.push({
+                    label: 'Đỉnh I',
+                    data: [{x: vertex.h, y: vertex.k}],
+                    backgroundColor: '#10b981',
+                    borderColor: '#fff',
+                    pointRadius: 6,
+                    pointStyle: 'rectRot',
+                    showLine: false
+                });
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'scatter',
+                data: { datasets: datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'bottom',
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#64748b' }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => `(${context.parsed.x.toFixed(2)}, ${context.parsed.y.toFixed(2)})`
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Listen for Enter key on inputs
+        [inputA, inputB, inputC].forEach(el => {
+            el.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') solve();
+            });
+        });
+
+        // Initial solve
+        solve();
+    </script>
+    
+    <footer class="fixed bottom-4 left-0 w-full text-center text-slate-600 text-[10px] uppercase tracking-[0.2em] pointer-events-none">
+        Quadratic Master &bull; Thẩm mỹ &bull; Chính xác &bull; Trực quan
+    </footer>
+</body>
 </html>
